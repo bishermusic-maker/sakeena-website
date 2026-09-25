@@ -91,14 +91,24 @@
   </div>
 
   <script>
-    // Read token + inviter from URL
-    const params = new URLSearchParams(window.location.search);
-    const name = params.get("name") || "";
+    // The invitation link carries token + inviter in the FRAGMENT, not the query
+    // string: a query string is sent to the server and written to the host's
+    // access logs on every click, a fragment never leaves the browser. The query
+    // is still read as a fallback for links sent before that change.
+    const frag = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const query = new URLSearchParams(window.location.search);
+    const name = frag.get("name") || query.get("name") || "";
 
-    // Update UI with inviter name if present
+    // textContent, not innerHTML — the inviter's display name is user-controlled,
+    // so building markup from it let an inviter run script in the invitee's
+    // browser.
     if (name) {
-      document.getElementById("title").innerHTML =
-        `<span class="inviter">${name}</span> invited you`;
+      const title = document.getElementById("title");
+      const who = document.createElement("span");
+      who.className = "inviter";
+      who.textContent = name;
+      title.textContent = "";
+      title.append(who, " invited you");
     }
 
     // "Open in Sakeena" uses this page's own HTTPS URL as a Universal Link.
